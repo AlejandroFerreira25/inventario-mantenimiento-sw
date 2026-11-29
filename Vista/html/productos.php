@@ -107,12 +107,26 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php
-                                if (!empty($producto)) {
-                                    foreach ($producto as $productos) {
-                                        echo "<tr>";
-                                        echo "<td>" . $productos["prod_id"] . "</td>";
-                                        echo "<td>" . $productos["prod_nombre"] . "</td>";
+                            <?php
+                        // HU-04: alerta de existencias bajas
+                        const STOCK_MINIMO = 10;
+
+                        if (!empty($producto)) {
+                             foreach ($producto as $productos) {
+                                 $existencia = $productos["prod_total_entrada"]
+                    -                           $productos["prod_total_salidas"];
+
+                                $stockBajo = $existencia < STOCK_MINIMO;
+
+                                echo $stockBajo ? "<tr class='table-danger'>" : "<tr>";
+
+                                echo "<td>" . $productos["prod_id"] . "</td>";
+                                echo "<td>" . $productos["prod_nombre"];
+
+                                if ($stockBajo) {
+                                   echo " <span class='badge bg-danger'>Stock bajo</span>";
+                                }
+                                echo "</td>";
                                         echo "<td>" . $productos["prod_unidad_medida"] . "</td>";
                                         echo "<td>" . $productos["prod_total_entrada"] . "</td>";
                                         echo "<td>" . $productos["prod_total_salidas"] . "</td>";
