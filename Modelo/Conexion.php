@@ -1,6 +1,11 @@
 <?php
 class Conexion
 {
+    // Refactorización (Actividad 6): modos de resultado con nombre, en vez de los números 0, 1 y 2.
+    const SIN_RESULTADO = 0;
+    const UN_REGISTRO = 1;
+    const TODOS = 2;
+
     private $host;
     private $db;
     private $user;
@@ -63,10 +68,53 @@ class Conexion
         
         }
         catch(\PDOException $e){
-            throw new \PDO($e->getMessage(),(int)$e->getCode());
+            // Corrección: antes se lanzaba "new \PDO(...)", que no es una excepción.
+            throw new \PDOException($e->getMessage(),(int)$e->getCode());
         }
         
     }
+    /**
+     * Refactorización (Actividad 6): reúne en un solo método los pasos que
+     * cada gestor repetía: abrir la conexión, preparar la consulta, enlazar
+     * los parámetros, ejecutarla, leer el resultado y cerrar la conexión.
+     *
+     * @param string $consulta   SQL con parámetros con nombre (:nombre).
+     * @param array  $parametros Valores de los parámetros, por ejemplo [':id' => 5].
+     * @param int    $modo       SIN_RESULTADO (filas afectadas), UN_REGISTRO o TODOS.
+     */
+    public function ejecutar($consulta, array $parametros = [], $modo = self::SIN_RESULTADO)
+    {
+        $enlace = $this->abrir();
+        try {
+            $sql = $enlace->prepare($consulta);
+            foreach ($parametros as $nombre => $valor) {
+                $sql->bindValue($nombre, $valor, $this->tipoParametro($valor));
+            }
+            $this->consulta($sql, $modo);
+
+            if ($modo === self::UN_REGISTRO) {
+                return $this->resultado;
+            }
+            if ($modo === self::TODOS) {
+                return $this->resultadoAll;
+            }
+            return $this->filasAfectadas;
+        } finally {
+            $this->cerrar();
+        }
+    }
+
+    private function tipoParametro($valor)
+    {
+        if (is_int($valor)) {
+            return PDO::PARAM_INT;
+        }
+        if (is_null($valor)) {
+            return PDO::PARAM_NULL;
+        }
+        return PDO::PARAM_STR;
+    }
+
     public function obtenerResultado()
     {
         return $this->resultado;
@@ -88,4 +136,4 @@ class Conexion
         return $this->conexion;
     }
 }
-?>
+?>
